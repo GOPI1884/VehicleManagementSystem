@@ -1,0 +1,163 @@
+@model VehicleManagementSystem.ViewModels.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-md-3">
+            <div class="list-group">
+                <a href="#" class="list-group-item list-group-item-action active">
+                    <i class="fas fa-tachometer-alt mr-2"></i> Dashboard
+                </a>
+                <a asp-controller="Vehicles" asp-action="Index" class="list-group-item list-group-item-action">
+                    <i class="fas fa-car mr-2"></i> Vehicles
+                </a>
+                <a asp-controller="Customers" asp-action="Index" class="list-group-item list-group-item-action">
+                    <i class="fas fa-users mr-2"></i> Customers
+                </a>
+                <a asp-controller="Transactions" asp-action="Rentals" class="list-group-item list-group-item-action">
+                    <i class="fas fa-handshake mr-2"></i> Rentals
+                </a>
+                <a asp-controller="Transactions" asp-action="Sales" class="list-group-item list-group-item-action">
+                    <i class="fas fa-shopping-cart mr-2"></i> Sales
+                </a>
+                <a asp-controller="Employees" asp-action="Index" class="list-group-item list-group-item-action">
+                    <i class="fas fa-user-tie mr-2"></i> Employees
+                </a>
+                <a href="#revenueChart" class="list-group-item list-group-item-action">
+                    <i class="fas fa-chart-line mr-2"></i> Revenue
+                </a>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="col-md-9">
+            <h2 class="mb-4">Dashboard</h2>
+            
+            <!-- Stats Cards -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card bg-primary text-white">
+                        <div class="card-body">
+                            <h5 class="card-title">Total Vehicles</h5>
+                            <h2 class="display-4">@Model.TotalVehicles</h2>
+                            <p class="card-text">@Model.AvailableVehicles available</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-success text-white">
+                        <div class="card-body">
+                            <h5 class="card-title">Rented Vehicles</h5>
+                            <h2 class="display-4">@Model.RentedVehicles</h2>
+                            <p class="card-text">Currently on rent</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-info text-white">
+                        <div class="card-body">
+                            <h5 class="card-title">Sold Vehicles</h5>
+                            <h2 class="display-4">@Model.SoldVehicles</h2>
+                            <p class="card-text">Total sold</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-warning text-dark">
+                        <div class="card-body">
+                            <h5 class="card-title">Customers</h5>
+                            <h2 class="display-4">@Model.TotalCustomers</h2>
+                            <p class="card-text">Registered customers</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Revenue Chart -->
+            <div class="card mb-4" id="revenueChart">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="card-title mb-0">Monthly Revenue</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="monthlyRevenueChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Recent Transactions -->
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="card-title mb-0">Recent Transactions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Type</th>
+                                    <th>Vehicle</th>
+                                    <th>Customer</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var transaction in Model.RecentTransactions)
+                                {
+                                    <tr>
+                                        <td>@transaction.TransactionDate.ToShortDateString()</td>
+                                        <td>@transaction.Type</td>
+                                        <td>@transaction.Vehicle.Name</td>
+                                        <td>@transaction.Customer.FullName</td>
+                                        <td>$@transaction.Amount</td>
+                                        <td>
+                                            @if (transaction.Type == VehicleManagementSystem.Models.TransactionType.Rental)
+                                            {
+                                                <span class="badge badge-danger">Rented</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge badge-success">Sold</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Monthly Revenue Chart
+        var ctx = document.getElementById('monthlyRevenueChart').getContext('2d');
+        var monthlyRevenueChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                datasets: [{
+                    label: 'Revenue ($)',
+                    data: @Html.Raw(Json.Serialize(Model.MonthlyRevenue)),
+                    backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    </script>
+}

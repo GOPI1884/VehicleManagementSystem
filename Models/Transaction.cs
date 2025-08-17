@@ -24,18 +24,19 @@ namespace VehicleManagementSystem.Models
         [Required]
         [Display(Name = "Vehicle")]
         public int VehicleId { get; set; }
-        public virtual required Vehicle Vehicle { get; set; }
+        
         
         [Required]
         [Display(Name = "Customer")]
         public int CustomerId { get; set; }
-        public virtual required Customer Customer { get; set; }
+        
         
         [Required]
         [Display(Name = "Employee")]
         public int EmployeeId { get; set; }
-        public virtual required Employee Employee { get; set; }
         
+        
+        [Required]
         [Display(Name = "Amount")]
         [DataType(DataType.Currency)]
         public decimal Amount { get; set; }
@@ -44,22 +45,10 @@ namespace VehicleManagementSystem.Models
         [DataType(DataType.Currency)]
         public decimal AdditionalCharges { get; set; }
         
-        // Add any other missing properties that were in your original model
-        // For rentals
-        [Display(Name = "Start Date")]
-        [DataType(DataType.Date)]
-        public DateTime? StartDate { get; set; }
-        
-        [Display(Name = "End Date")]
-        [DataType(DataType.Date)]
-        public DateTime? EndDate { get; set; }
-        
-        [Display(Name = "Return Date")]
-        [DataType(DataType.Date)]
-        public DateTime? ReturnDate { get; set; }
-        
-        [Display(Name = "Notes")]
-        public required string Notes { get; set; }
+        // Navigation properties
+        public Vehicle? Vehicle { get; set; }
+        public Customer? Customer { get; set; }
+        public Employee? Employee { get; set; }
     }
     
     public enum TransactionType

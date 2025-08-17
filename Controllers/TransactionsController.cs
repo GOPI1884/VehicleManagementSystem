@@ -1,11 +1,13 @@
-using System.Linq;
-using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using System;
+using System.Linq;
+using System.Threading.Tasks;
 using VehicleManagementSystem.Data;
 using VehicleManagementSystem.Models;
+using VehicleManagementSystem.ViewModels;
 
 namespace VehicleManagementSystem.Controllers
 {
@@ -30,20 +32,29 @@ namespace VehicleManagementSystem.Controllers
                 
             return View(transactions);
         }
-        
+
         // GET: Transactions/Rentals
         public async Task<IActionResult> Rentals()
         {
             var rentals = await _context.Transactions
+                .Where(t => t.Type == TransactionType.Rental)
                 .Include(t => t.Vehicle)
                 .Include(t => t.Customer)
-                .Include(t => t.Employee)
-                .Where(t => t.Type == TransactionType.Rental)
+                .Select(t => new RentalViewModel
+                {
+                    Brand = t.Vehicle.Brand,
+                    Model = t.Vehicle.Model,
+                    VehicleName = t.Vehicle.Name,
+                    CustomerName = t.Customer.FullName,
+                    RentalAmount = t.Amount
+                })
                 .ToListAsync();
-                
-            return View("Index", rentals);
+
+            return View("~/Views/Rentals/Index.cshtml", rentals);
         }
-        
+
+
+
         // GET: Transactions/Sales
         public async Task<IActionResult> Sales()
         {
@@ -79,6 +90,7 @@ namespace VehicleManagementSystem.Controllers
             return View(transaction);
         }
 
+
         // GET: Transactions/Create
         public IActionResult Create()
         {
@@ -91,29 +103,32 @@ namespace VehicleManagementSystem.Controllers
         // POST: Transactions/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Id,Type,TransactionDate,VehicleId,CustomerId,EmployeeId,Amount,StartDate,EndDate,ReturnDate,AdditionalCharges,Notes")] Transaction transaction)
+        public async Task<IActionResult> Create([Bind("Id,Type,TransactionDate,VehicleId,CustomerId,EmployeeId,Amount,AdditionalCharges")] Transaction transaction)
         {
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
             {
-                // Update vehicle status based on transaction type
-                var vehicle = await _context.Vehicles.FindAsync(transaction.VehicleId);
-                if (vehicle != null)
-                {
-                    vehicle.Status = transaction.Type == TransactionType.Rental ? 
-                        VehicleStatus.Rented : VehicleStatus.Sold;
-                    _context.Update(vehicle);
-                }
-                
-                _context.Add(transaction);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
+                // Debug error messages
+                var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).ToList();
+                TempData["ErrorMessages"] = string.Join(" | ", errors);
+
+                ViewData["VehicleId"] = new SelectList(_context.Vehicles.Where(v => v.Status == VehicleStatus.Available), "Id", "Name", transaction.VehicleId);
+                ViewData["CustomerId"] = new SelectList(_context.Customers, "Id", "FullName", transaction.CustomerId);
+                ViewData["EmployeeId"] = new SelectList(_context.Employees, "Id", "FullName", transaction.EmployeeId);
+                return View(transaction);
             }
-            
-            ViewData["VehicleId"] = new SelectList(_context.Vehicles.Where(v => v.Status == VehicleStatus.Available), "Id", "Name", transaction.VehicleId);
-            ViewData["CustomerId"] = new SelectList(_context.Customers, "Id", "FullName", transaction.CustomerId);
-            ViewData["EmployeeId"] = new SelectList(_context.Employees, "Id", "FullName", transaction.EmployeeId);
-            return View(transaction);
+
+            var vehicle = await _context.Vehicles.FindAsync(transaction.VehicleId);
+            if (vehicle != null)
+            {
+                vehicle.Status = transaction.Type == TransactionType.Rental ? VehicleStatus.Rented : VehicleStatus.Sold;
+                _context.Update(vehicle);
+            }
+
+            _context.Add(transaction);
+            await _context.SaveChangesAsync();
+            return RedirectToAction(nameof(Index));
         }
+
 
         // GET: Transactions/Edit/5
         public async Task<IActionResult> Edit(int? id)
@@ -222,3 +237,4 @@ namespace VehicleManagementSystem.Controllers
         }
     }
 }
+// This code is part of a Vehicle Management System that handles transactions such as rentals and sales of vehicles.

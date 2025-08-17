@@ -34,7 +34,6 @@ namespace VehicleManagementSystem.Controllers
 
             var customer = await _context.Customers
                 .Include(c => c.Transactions)
-                .ThenInclude(t => t.Vehicle)
                 .FirstOrDefaultAsync(m => m.Id == id);
                 
             if (customer == null)
